@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulador 3D de vectores en R³</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="flex flex-col md:flex-row" style="height:100%">
+  <aside class="panel border-r md:w-[26rem] md:max-w-[26rem] w-full overflow-y-auto p-4 space-y-4 order-2 md:order-1" style="max-height:100%">
+    <div>
+      <h1 class="text-lg font-bold">Maqueta de vectores en R³</h1>
+      <p class="text-xs muted">Edita las componentes y la maqueta se recalcula al instante.</p>
+    </div>
+
+    <section id="inputs" class="space-y-3"></section>
+
+
+    <section>
+      <div class="flex items-center gap-2">
+        <h2 class="text-sm font-bold" style="flex:1">Procedimiento paso a paso</h2>
+        <button class="mini" id="openAll">Abrir todo</button><button class="mini" id="closeAll">Cerrar todo</button>
+      </div>
+      <p class="text-xs muted">Sigue los pasos en orden. Cada uno explica la idea, la fórmula, los números sustituidos y qué significa el resultado. Toca el título para abrirlo o cerrarlo.</p>
+      <div id="results"></div>
+    </section>
+
+    <section class="text-sm space-y-1">
+      <h2 class="text-sm font-bold">Visualización</h2>
+      <label class="flex items-center gap-2"><input type="checkbox" id="boxA" checked> Caja de A</label>
+      <label class="flex items-center gap-2"><input type="checkbox" id="boxB" checked> Caja de B</label>
+      <label class="flex items-center gap-2"><input type="checkbox" id="boxC" checked> Caja de C</label>
+      <label class="flex items-center gap-2"><input type="checkbox" id="boxD"> Caja de D</label>
+      <label class="flex items-center gap-2"><input type="checkbox" id="para" checked> Paralelogramo (A, B, A′, B′)</label>
+      <label class="flex items-center gap-2"><input type="checkbox" id="grid" checked> Cuadrícula en el plano XY</label>
+      <label class="flex items-center gap-2"><input type="checkbox" id="prism"> Prisma de A, B y D (volumen)</label>
+      
+      
+    </section>
+  </aside>
+
+  <main class="relative flex-1 order-1 md:order-2" style="min-height:55vh">
+    <div id="view" class="absolute inset-0" style="touch-action:none;cursor:grab"></div>
+    <div id="sheet" class="absolute inset-0 hidden" style="background:#fffdf7"><svg id="sh" width="100%" height="100%" style="position:absolute;left:0;top:0"></svg>
+      <div style="position:absolute;right:10px;bottom:30px;background:rgba(255,253,247,.96);color:#222;border:1px solid #bbb;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;display:flex;flex-direction:column;gap:4px"><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="shPrimes" checked> Mostrar A′ y B′</label><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="shLetters" checked> Mostrar letras (A, B, C, D, leyenda)</label></div>
+      <details style="position:absolute;left:10px;bottom:30px;max-width:310px;background:rgba(255,253,247,.96);color:#222;border:1px solid #bbb;border-radius:8px;padding:6px 10px;font-size:12px"><summary style="cursor:pointer;font-weight:700">Pasos para dibujarlo en el cuaderno</summary>
+      <ol style="margin:6px 0 0 16px;list-style:decimal"><li>Z hacia arriba, Y hacia la derecha y X hacia abajo a la izquierda (a 45°).</li><li>Escala (papel milimetrado, 1 cm = 2 cuadros): 1 unidad = 1 cm en los tres ejes. En Y y Z son 2 cuadros. En X, 1 cm medido con regla sobre la diagonal a 45° (≈ 7 mm a la izquierda y 7 mm hacia abajo, unos 1.4 cuadros en cada dirección). Ubica el origen en un cruce de línea gruesa.</li><li>Para cualquier punto (x, y, z): desde el origen ve → (y − 0.71x) cm a la derecha y ↑ (z − 0.71x) cm hacia arriba (negativo = izquierda/abajo). Están en la tabla de la esquina.</li><li>Marca x, y, z de A sobre los ejes y completa la caja con líneas punteadas. Haz lo mismo con B y con C.</li><li>Traza A y B desde el origen hasta la esquina opuesta de su caja.</li><li>Por la punta de B dibuja A′ (paralela a A) y por la punta de A dibuja B′. Se juntan en C.</li><li>D = A×B sale del origen, perpendicular al plano de A y B (regla de la mano derecha).</li></ol></details></div>
+    
+    <div class="absolute top-3 right-3 flex flex-col gap-2">
+      <button class="btn" id="zin" aria-label="Acercar">+</button>
+      <button class="btn" id="zout" aria-label="Alejar">−</button>
+      <button class="btn" id="reset" aria-label="Restablecer vista" style="font-size:16px">⟲</button>
+      <button class="btn" id="vtop" style="font-size:11px">Arriba</button>
+      <button class="btn" id="vfront" style="font-size:11px">Frente</button>
+      <button class="btn" id="vside" style="font-size:11px">Lado</button>
+      <button class="btn" id="vhand" style="font-size:11px" title="Vista de la mano derecha: Z arriba, Y a la derecha, X abajo a la izquierda" aria-label="Vista de la mano derecha">Mano</button>
+      <button class="btn" id="vspin" style="font-size:11px" title="Girar automáticamente" aria-label="Girar automáticamente">Girar</button>
+      <button class="btn" id="vsheet" style="font-size:11px" title="Cómo dibujarlo en el cuaderno" aria-label="Dibujo para el cuaderno">Hoja</button>
+    </div>
+    <div id="ptinfo" style="display:none;position:absolute;left:12px;top:12px;z-index:20;max-width:270px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-left:5px solid var(--c,#888);border-radius:10px;padding:8px 30px 8px 10px;font-size:13px;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.35)">
+      <button id="ptclose" aria-label="Cerrar" style="position:absolute;right:6px;top:2px;background:none;border:0;color:var(--muted);font-size:20px;line-height:1;cursor:pointer">×</button>
+      <div id="pttitle" style="font-weight:700;font-variant-numeric:tabular-nums"></div>
+      <div id="ptdesc" class="muted" style="font-size:12px;margin-top:3px"></div>
+    </div>
+    <div class="absolute bottom-2 left-3 text-xs" style="color:#9aa4b2">Arrastra para rotar · rueda o botones para zoom</div>
+  </main>
+</div>
+
+<!-- Módulos JavaScript separados por responsabilidad -->
+<script src="js/state.js"></script>
+<script src="js/math.js"></script>
+<script src="js/procedure.js"></script>
+<script src="js/sheet-svg.js"></script>
+<script src="js/scene-3d.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
